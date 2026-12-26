@@ -4,6 +4,8 @@
 
 技术栈：Python 3.12、FastAPI、PostgreSQL 16。本模块没有用到 Redis，所以没有引入。
 
+[![verify](https://github.com/bsq415/recruit-privacy-vault/actions/workflows/verify.yml/badge.svg)](https://github.com/bsq415/recruit-privacy-vault/actions/workflows/verify.yml) 每次提交都会在干净的 Linux 机器上重新跑：一键启动、完整流程、攻击自测、全部测试、依赖扫描。
+
 ## 启动
 
 ```
@@ -84,7 +86,6 @@ vault.restore(text, tokens, reason="联系面试")   # 受控回填，权限、�
 
 ## 已知限制
 
-- 还没有在装有 Docker 的机器上实际执行过 `docker compose up`，详见 `docs/验证记录.md`。
 - Vault 适配层只对着模拟的 Vault 接口测过。
 - 数据库备份不在删除范围内，备份的保留期要由部署方设置。
 - 拥有数据库管理员权限的人可以停掉触发器去改审计表。拦不住，但校验会指出哪一条被改；审计存底文件应放到另一台机器。
