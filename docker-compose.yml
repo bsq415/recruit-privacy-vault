@@ -1,0 +1,48 @@
+# 第一次启动不需要任何配置：docker compose up --build
+# 正式使用前把 .env.example 复制成 .env 并改掉里面的口令
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vault
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+      POSTGRES_DB: vault
+    volumes: ["pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "vault"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    # 数据库端口不对外开放，只有 app 和 test 能连
+
+  app:
+    build: {context: ., target: run}
+    environment:
+      DATABASE_URL: postgresql+pg8000://vault:${POSTGRES_PASSWORD:-local-dev-only}@db/vault
+      JWT_SECRET: ${JWT_SECRET:-}
+      EVENT_SECRET: ${EVENT_SECRET:-}
+      KMS: ${KMS:-local}
+      VAULT_ADDR: ${VAULT_ADDR:-}
+      VAULT_TOKEN: ${VAULT_TOKEN:-}
+      VAULT_KEY: ${VAULT_KEY:-rider-pii}
+    volumes: ["data:/data"]          # 主密钥、审计锚点和自动生成的密钥，和数据库分开存放
+    ports: ["127.0.0.1:${PORT:-8000}:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  test:                              # docker compose run --rm test
+    build: {context: ., target: test}
+    profiles: ["test"]
+    environment:
+      TEST_DATABASE_URL: postgresql+pg8000://vault:${POSTGRES_PASSWORD:-local-dev-only}@db/vault
+    depends_on:
+      db: {condition: service_healthy}
+
+volumes:
+  pg:
+  data:

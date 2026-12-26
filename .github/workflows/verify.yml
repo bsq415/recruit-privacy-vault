@@ -1,0 +1,25 @@
+# 在干净的 Linux 机器上：一键启动、完整流程、攻击自测、全部测试、依赖扫描
+name: verify
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach --wait --wait-timeout 180
+      - run: docker compose exec -T app python -m scripts.demo
+      - run: docker compose exec -T app python -m scripts.probe
+      - run: docker compose run --rm test
+      - if: failure()
+        run: docker compose logs --no-color | tail -n 100
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pip-audit && pip-audit -r requirements.txt --no-deps --disable-pip

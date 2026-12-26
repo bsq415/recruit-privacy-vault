@@ -1,0 +1,6 @@
+# 只在测试和扫描时用，不进生产镜像
+-r requirements.txt
+httpx==0.29.0
+pytest==9.2.0
+pytest-xdist==3.8.0
+pip-audit
